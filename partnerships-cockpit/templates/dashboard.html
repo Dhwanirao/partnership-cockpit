@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Partnerships Cockpit</title>
+<style>
+/* Summary tiles on top, then progress, then deals by stage. One column on phones. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #14181f; --muted: #5b6472; --line: #dde1e8;
+  --accent: #1f5eff; --good: #137a4a; --warn: #a35c00; --bad: #b3261e; --track: #e5e9f0;
+  --t-blue: #2f6fed; --t-purple: #7a4fd6; --t-gray: #6b7280; --t-teal: #0f8a85;
+  --t-amber: #b87400; --t-green: #1f8a4c; --t-red: #c23a32;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1218; --surface: #171c25; --fg: #eef1f6; --muted: #98a2b3; --line: #2a3140;
+    --accent: #7aa2ff; --good: #4cc38a; --warn: #f0b253; --bad: #ff8a80; --track: #242b38;
+    --t-blue: #7aa2ff; --t-purple: #b59cff; --t-gray: #98a2b3; --t-teal: #4fd1c5;
+    --t-amber: #f0b253; --t-green: #4cc38a; --t-red: #ff8a80;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+}
+main { max-width: 960px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+.meta, .note { color: var(--muted); font-size: 13px; }
+.note { margin: 10px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile .label { color: var(--muted); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .sub { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 14px; border-radius: 7px; background: var(--track); overflow: hidden; margin: 10px 0 6px; }
+.bar > span { position: absolute; top: 0; bottom: 0; }
+.bar .won { background: var(--good); left: 0; }
+.bar .wtd { background: var(--accent); opacity: .55; }
+.bar .tick { background: var(--fg); width: 2px; opacity: .6; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.bad { color: var(--bad); } .pill.warn { color: var(--warn); } .pill.muted { color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.name { word-break: break-word; }
+td.empty { color: var(--muted); }
+.stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 16px 0 4px; flex-wrap: wrap; }
+.stage-head span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.check ul { padding-left: 18px; margin: 0; } .check li { margin: 6px 0; }
+.form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.form label { color: var(--muted); font-size: 13px; width: 100%; }
+.form .note { width: 100%; margin: 0; }
+input, select, textarea, button { font: inherit; }
+.form input, .weekly textarea, .grid-table input, .grid-table select, .grid-table textarea {
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 0;
+}
+.form input { width: 180px; } .form input.wide { width: 320px; max-width: 100%; }
+button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+button.secondary { background: transparent; color: var(--accent); }
+button.danger { background: transparent; color: var(--bad); border-color: var(--bad); padding: 6px 10px; }
+button:disabled, input:disabled { opacity: .5; cursor: default; }
+.grid-table select, .grid-table input, .grid-table textarea { width: 100%; padding: 6px 8px; border-radius: 6px; }
+.grid-table textarea { min-height: 3.2em; resize: vertical; line-height: 1.4; }
+.grid-table td:first-child { min-width: 260px; } .grid-table td { min-width: 120px; }
+select[data-tone] { font-weight: 600; border-width: 1.5px; }
+select[data-tone="blue"] { color: var(--t-blue); border-color: var(--t-blue); }
+select[data-tone="purple"] { color: var(--t-purple); border-color: var(--t-purple); }
+select[data-tone="gray"] { color: var(--t-gray); border-color: var(--t-gray); }
+select[data-tone="teal"] { color: var(--t-teal); border-color: var(--t-teal); }
+select[data-tone="amber"] { color: var(--t-amber); border-color: var(--t-amber); }
+select[data-tone="green"] { color: var(--t-green); border-color: var(--t-green); }
+select[data-tone="red"] { color: var(--t-red); border-color: var(--t-red); }
+.weekly label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0 6px; }
+.weekly textarea { width: 100%; resize: vertical; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { font-weight: 600; background: none; border: none; border-radius: 0; padding: 10px 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tab-panel { display: grid; gap: 20px; min-width: 0; }
+.tab-panel[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="meta" id="meta"></div>
+    <h1 id="title">Partnerships Cockpit</h1>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Cockpit sections">
+    <button type="button" role="tab" class="tab" id="tab-btn-pipeline" aria-controls="tab-pipeline" aria-selected="true">Year to date</button>
+    <button type="button" role="tab" class="tab" id="tab-btn-week" aria-controls="tab-week" aria-selected="false">This week</button>
+    <button type="button" role="tab" class="tab" id="tab-btn-influence" aria-controls="tab-influence" aria-selected="false">Partner influence</button>
+  </nav>
+
+  <div id="tab-pipeline" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-pipeline">
+    <section class="tiles" aria-label="Headline numbers">
+      <div class="card tile"><div class="label">Closed won YTD</div><div class="value" id="won"></div><div class="sub" id="wonSub"></div></div>
+      <div class="card tile"><div class="label" id="gapLabel">Gap to target</div><div class="value" id="gap"></div><div class="sub" id="gapSub"></div></div>
+      <div class="card tile"><div class="label">Open pipeline</div><div class="value" id="open"></div><div class="sub" id="openSub"></div></div>
+      <div class="card tile"><div class="label" id="fcLabel">Weighted forecast</div><div class="value" id="fc"></div><div class="sub" id="fcSub"></div></div>
+      <div class="card tile" id="qTile" hidden><div class="label" id="qLabel"></div><div class="value" id="qValue"></div><div class="sub" id="qSub"></div></div>
+    </section>
+
+    <section class="card" aria-label="Progress to target">
+      <h2 id="progressTitle">Progress to target</h2>
+      <div class="bar" role="img" aria-label="Closed and weighted progress against target">
+        <span class="won" id="barWon"></span><span class="wtd" id="barWtd"></span><span class="tick" id="barTick"></span>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--good)"></i>Closed won</span>
+        <span><i style="background:var(--accent);opacity:.55"></i><span id="fcLegend">Weighted open pipeline</span></span>
+        <span><i style="background:var(--fg);opacity:.6"></i>Time elapsed in the year</span>
+        <span id="targetLabel"></span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Closed deals">
+      <h2 id="wonTitle">Closed won this year</h2>
+      <div class="table-wrap"><table><thead><tr><th>Deal</th><th>Close date</th><th class="num">Amount</th></tr></thead><tbody id="wonRows"></tbody></table></div>
+    </section>
+
+    <section class="card" aria-label="Open pipeline by stage">
+      <h2>Open pipeline by stage</h2>
+      <div id="stages"></div>
+    </section>
+
+    <section class="card" aria-label="Stalled deals">
+      <h2 id="stalledTitle">Stalled deals</h2>
+      <div class="table-wrap"><table><thead><tr><th>Deal</th><th>Stage</th><th class="num">Days in stage</th><th class="num">Amount</th><th>Close date</th></tr></thead><tbody id="stalledRows"></tbody></table></div>
+      <p class="note" id="stalledNote"></p>
+    </section>
+
+    <section class="card" aria-label="Data check">
+      <h2>Data check (flagged, not corrected)</h2>
+      <div class="check" id="checks"></div>
+    </section>
+
+    <section class="card" aria-label="Closed won correction">
+      <h2>Closed won year to date</h2>
+      <form class="form" id="ytdForm">
+        <label for="ytdInput">Correct YTD closed won (use if deals sit outside your CRM)</label>
+        <input id="ytdInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Enter amount">
+        <button type="submit">Save</button>
+        <button type="button" class="secondary" id="ytdReset">Use CRM figure</button>
+        <p class="note" id="ytdStatus" role="status"></p>
+      </form>
+    </section>
+  </div>
+
+  <div id="tab-week" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-week" hidden>
+    <section class="card" aria-label="Action items">
+      <h2>Action items</h2>
+      <p class="note" id="actionSummary"></p>
+      <div class="table-wrap">
+        <table class="grid-table">
+          <thead><tr><th>Action item</th><th>Goal tag</th><th>Partner</th><th>Revenue impact</th><th>Status</th><th>Priority date</th><th></th></tr></thead>
+          <tbody id="actionRows"></tbody>
+        </table>
+      </div>
+      <div class="form"><button type="button" id="addAction">Add action item</button><p class="note" id="actionStatus" role="status"></p></div>
+    </section>
+
+    <section class="card weekly" aria-label="Weekly summary">
+      <h2 id="summaryTitle">Weekly summary</h2>
+      <label for="focus">Focus or notes for this summary (optional)</label>
+      <textarea id="focus" rows="2" placeholder="e.g. Lead with the 2027 roadmap"></textarea>
+      <div class="form">
+        <button type="button" id="genSummary">Copy summary prompt</button>
+        <p class="note" id="summaryStatus" role="status">Copies a prompt with your action items. Paste it into Claude, then paste the answer below.</p>
+      </div>
+      <p class="note" id="lowImpact"></p>
+      <label for="summaryText">This week's summary (editable, saved on this device)</label>
+      <textarea id="summaryText" rows="12"></textarea>
+    </section>
+  </div>
+
+  <div id="tab-influence" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-influence" hidden>
+    <section class="card" aria-label="Partner-influenced deals">
+      <h2>Partner-influenced deals</h2>
+      <form class="form" id="inflForm">
+        <label for="inflName">Account or deal name</label>
+        <input id="inflName" class="wide" type="text" placeholder="e.g. Partner - Account name">
+        <label for="inflNote">Notes (optional)</label>
+        <input id="inflNote" class="wide" type="text" placeholder="How the partner influenced it">
+        <label for="inflOwner">Deal owner or AE (optional)</label>
+        <input id="inflOwner" type="text">
+        <label for="inflAmount">Deal amount (optional)</label>
+        <input id="inflAmount" type="number" min="0" step="1" inputmode="numeric">
+        <button type="submit">Add</button>
+        <p class="note" id="inflStatus" role="status"></p>
+      </form>
+      <div class="table-wrap"><table><thead><tr><th>Account or deal</th><th>Notes</th><th>Deal owner / AE</th><th class="num">Deal amount</th><th></th></tr></thead><tbody id="inflRows"></tbody></table></div>
+    </section>
+  </div>
+</main>
+
+<script type="application/json" id="cockpit-data">
+{
+  "owner": "Sample Owner",
+  "title": "Partnerships Cockpit",
+  "asOf": "2026-06-15",
+  "periodStart": "2026-01-01",
+  "periodEnd": "2026-12-31",
+  "annualTarget": 2000000,
+  "quarterlyTargets": {"Q1": 400000, "Q2": 500000, "Q3": 500000, "Q4": 600000},
+  "forecastSubmitted": null,
+  "concentrationThreshold": 200000,
+  "stalledMinAmount": 50000,
+  "stalledMinDays": 14,
+  "summaryAudience": "my VP",
+  "goals": ["Sales", "Partner GTM / co-sell strategy", "Admin / Ops", "Corp Dev"],
+  "lowImpactGoal": "Admin / Ops",
+  "stages": [
+    {"name": "Awaiting Signatures", "p": 0.9},
+    {"name": "Negotiation", "p": 0.8},
+    {"name": "Proposal", "p": 0.6},
+    {"name": "Scoping", "p": 0.4},
+    {"name": "Discovery", "p": 0.2}
+  ],
+  "won": [
+    {"name": "Sample Co - Partner A - New business", "close": "2026-02-12", "amount": 120000},
+    {"name": "Example Inc - Partner B - Expansion", "close": "2026-03-30", "amount": 85000},
+    {"name": "Demo Corp - Partner A - New business", "close": "2026-05-21", "amount": 240000}
+  ],
+  "open": [
+    {"name": "Acme Ltd - Partner A - New business", "stage": "Proposal", "close": "2026-07-31", "amount": 310000, "stageSince": "2026-05-20"},
+    {"name": "Globex - Partner B - Upsell", "stage": "Scoping", "close": "2026-06-01", "amount": 90000, "stageSince": "2026-04-02"},
+    {"name": "Initech - Partner C - New business", "stage": "Discovery", "close": "2026-12-31", "amount": 150000, "stageSince": "2026-06-01"},
+    {"name": "Umbrella Co - Partner A - Expansion", "stage": "Awaiting Signatures", "close": "2026-06-30", "amount": 60000, "stageSince": "2026-06-10"}
+  ]
+}
+</script>
+
+<script>
+const DATA = JSON.parse(document.getElementById("cockpit-data").textContent);
+const $ = id => document.getElementById(id);
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const pct = n => Math.round(n * 100) + "%";
+const DAY = 86400000;
+const parseDay = s => Date.parse(s + "T00:00:00Z");
+
+// Storage: browser localStorage, wrapped so a blocked or empty store never breaks the page.
+const store = {
+  get(key, fallback) { try { const v = localStorage.getItem("cockpit:" + key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
+  set(key, value) { try { localStorage.setItem("cockpit:" + key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+};
+
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  Object.assign(n, props || {});
+  for (const k of kids) n.append(k);
+  return n;
+}
+const td = (text, cls) => el("td", { textContent: text, className: cls || "" });
+
+// ---------- Numbers ----------
+const stageByName = Object.fromEntries(DATA.stages.map(s => [s.name, s]));
+const asOf = parseDay(DATA.asOf), start = parseDay(DATA.periodStart), end = parseDay(DATA.periodEnd);
+const year = new Date(start).getUTCFullYear();
+const target = DATA.annualTarget;
+const wonTotal = DATA.won.reduce((s, d) => s + d.amount, 0);
+const openTotal = DATA.open.reduce((s, d) => s + d.amount, 0);
+const weighted = DATA.open.reduce((s, d) => s + d.amount * (stageByName[d.stage]?.p ?? 0), 0);
+const gap = Math.max(target - wonTotal, 0);
+const coverage = gap ? openTotal / gap : 0;
+const elapsed = Math.min(Math.max((asOf - start) / (end - start + DAY), 0), 1);
+
+$("title").textContent = DATA.title || "Partnerships Cockpit";
+document.title = (DATA.title || "Partnerships Cockpit") + " " + year;
+$("meta").textContent = "Owner: " + DATA.owner + " · Snapshot as of " + DATA.asOf + " · " + DATA.periodStart + " to " + DATA.periodEnd;
+$("progressTitle").textContent = "Progress to " + money(target) + " target for " + year;
+$("wonTitle").textContent = "Closed won in " + year;
+$("summaryTitle").textContent = "Summary for " + DATA.summaryAudience;
+
+$("won").textContent = money(wonTotal);
+$("wonSub").textContent = pct(wonTotal / target) + " of target · " + DATA.won.length + (DATA.won.length === 1 ? " deal · " : " deals · ") + pct(elapsed) + " of year elapsed";
+$("gapLabel").textContent = "Gap to " + money(target);
+$("gap").textContent = money(gap);
+$("gapSub").textContent = wonTotal / target >= elapsed ? "Ahead of time-based pace" : "Behind time-based pace";
+$("open").textContent = money(openTotal);
+$("openSub").textContent = DATA.open.length + (DATA.open.length === 1 ? " deal · " : " deals · ") + coverage.toFixed(1) + "x coverage of gap";
+
+const fcValue = DATA.forecastSubmitted ?? weighted;
+$("fcLabel").textContent = DATA.forecastSubmitted ? "Forecast submission" : "Weighted forecast";
+$("fc").textContent = money(fcValue);
+$("fcSub").textContent = DATA.forecastSubmitted ? "As submitted" : "Open pipeline x stage probability";
+$("fcLegend").textContent = DATA.forecastSubmitted ? "Forecast submission" : "Weighted open pipeline";
+
+$("barWon").style.width = Math.min(wonTotal / target * 100, 100) + "%";
+$("barWtd").style.left = Math.min(wonTotal / target * 100, 100) + "%";
+$("barWtd").style.width = Math.min(fcValue / target * 100, 100 - Math.min(wonTotal / target * 100, 100)) + "%";
+$("barTick").style.left = (elapsed * 100) + "%";
+$("targetLabel").textContent = "Target: " + money(target);
+
+// Current-quarter tile, only if quarterly targets are set.
+if (DATA.quarterlyTargets) {
+  const m = new Date(asOf).getUTCMonth() - new Date(start).getUTCMonth();
+  const qi = Math.min(Math.max(Math.floor(((m % 12) + 12) % 12 / 3), 0), 3);
+  const qKey = "Q" + (qi + 1);
+  const qStart = Date.UTC(new Date(start).getUTCFullYear(), new Date(start).getUTCMonth() + qi * 3, 1);
+  const qEnd = Date.UTC(new Date(start).getUTCFullYear(), new Date(start).getUTCMonth() + qi * 3 + 3, 1) - DAY;
+  const inQ = d => { const t = parseDay(d.close); return t >= qStart && t <= qEnd; };
+  const qWon = DATA.won.filter(inQ).reduce((s, d) => s + d.amount, 0);
+  const qOpen = DATA.open.filter(inQ).reduce((s, d) => s + d.amount, 0);
+  const qTarget = DATA.quarterlyTargets[qKey];
+  if (qTarget) {
+    $("qTile").hidden = false;
+    $("qLabel").textContent = qKey + " closed won";
+    $("qValue").textContent = money(qWon);
+    $("qSub").textContent = pct(qWon / qTarget) + " of " + money(qTarget) + " · " + money(qOpen) + " open closing this quarter";
+  }
+}
+
+// Closed won table.
+for (const d of DATA.won.slice().sort((a, b) => b.close.localeCompare(a.close)))
+  $("wonRows").append(el("tr", {}, td(d.name, "name"), td(d.close), td(money(d.amount), "num")));
+if (!DATA.won.length) $("wonRows").append(el("tr", {}, el("td", { colSpan: 3, className: "empty", textContent: "No closed-won deals yet this year." })));
+
+// Open pipeline grouped by stage, largest deal first within each stage.
+for (const s of DATA.stages) {
+  const rows = DATA.open.filter(d => d.stage === s.name).sort((a, b) => b.amount - a.amount);
+  if (!rows.length) continue;
+  const total = rows.reduce((t, d) => t + d.amount, 0);
+  $("stages").append(el("div", { className: "stage-head" },
+    el("strong", { textContent: s.name + " (" + Math.round(s.p * 100) + "%)" }),
+    el("span", { textContent: rows.length + (rows.length === 1 ? " deal · " : " deals · ") + money(total) + " · weighted " + money(total * s.p) })));
+  const tb = el("tbody");
+  for (const d of rows) {
+    const name = td(d.name + " ", "name");
+    if (parseDay(d.close) < asOf) name.append(el("span", { className: "pill bad", textContent: "past close date" }), " ");
+    if (d.close === DATA.periodEnd) name.append(el("span", { className: "pill muted", textContent: "period end" }), " ");
+    if (d.amount >= DATA.concentrationThreshold) name.append(el("span", { className: "pill warn", textContent: "large" }));
+    tb.append(el("tr", {}, name, td(d.close), td(money(d.amount), "num")));
+  }
+  $("stages").append(el("div", { className: "table-wrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, el("th", { textContent: "Deal" }), el("th", { textContent: "Close date" }), el("th", { className: "num", textContent: "Amount" }))), tb)));
+}
+
+// Stalled deals.
+$("stalledTitle").textContent = "Stalled deals: " + money(DATA.stalledMinAmount) + "+ open, over " + DATA.stalledMinDays + " days in current stage";
+const stalled = DATA.open.filter(d => d.stageSince)
+  .map(d => ({ ...d, days: Math.floor((asOf - parseDay(d.stageSince)) / DAY) }))
+  .filter(d => d.amount >= DATA.stalledMinAmount && d.days > DATA.stalledMinDays)
+  .sort((a, b) => b.days - a.days || b.amount - a.amount);
+for (const d of stalled)
+  $("stalledRows").append(el("tr", {}, td(d.name, "name"), td(d.stage), td(String(d.days), "num"), td(money(d.amount), "num"), td(d.close)));
+if (!stalled.length) $("stalledRows").append(el("tr", {}, el("td", { colSpan: 5, className: "empty", textContent: "No stalled deals." })));
+$("stalledNote").textContent = stalled.length + (stalled.length === 1 ? " deal, " : " deals, ") + money(stalled.reduce((t, d) => t + d.amount, 0)) +
+  " in total. Many deals sharing one stage-entry date can mean a bulk CRM update, not real inactivity. Check before acting.";
+
+// Data check: flags only.
+const sum = a => a.reduce((t, d) => t + d.amount, 0);
+const past = DATA.open.filter(d => parseDay(d.close) < asOf);
+const atEnd = DATA.open.filter(d => d.close === DATA.periodEnd);
+const large = DATA.open.filter(d => d.amount >= DATA.concentrationThreshold);
+const unknownStage = DATA.open.filter(d => !stageByName[d.stage]);
+const lines = [
+  past.length + " open deal" + (past.length === 1 ? "" : "s") + " with a close date already past (" + money(sum(past)) + ")" + (past.length ? ": " + past.map(d => d.name).join("; ") : "") + ".",
+  atEnd.length + " open deal" + (atEnd.length === 1 ? "" : "s") + " set to the last day of the period (possible placeholder), " + money(sum(atEnd)) + ".",
+  large.length + " deal" + (large.length === 1 ? "" : "s") + " of " + money(DATA.concentrationThreshold) + " or more, " + money(sum(large)) + " in total.",
+  unknownStage.length ? unknownStage.length + " deal(s) have a stage with no probability set. They count as 0 in the weighted number." : "Every open deal has a stage probability.",
+  "Stage probabilities come from your config or the CRM defaults."
+];
+$("checks").append(el("ul", {}, ...lines.map(l => el("li", { textContent: l }))));
+
+// ---------- Manual YTD correction ----------
+function renderYtd() {
+  const saved = store.get("ytd:" + year, null);
+  const shown = typeof saved === "number" ? saved : wonTotal;
+  $("won").textContent = money(shown);
+  $("ytdInput").value = typeof saved === "number" ? saved : "";
+}
+$("ytdForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = Number($("ytdInput").value);
+  if ($("ytdInput").value === "" || !Number.isFinite(n) || n < 0) { $("ytdStatus").textContent = "Enter a dollar amount of 0 or more."; return; }
+  $("ytdStatus").textContent = store.set("ytd:" + year, n) ? "Saved on this device." : "Could not save in this browser.";
+  renderYtd();
+});
+$("ytdReset").addEventListener("click", () => { store.set("ytd:" + year, null); $("ytdStatus").textContent = "Reset to the CRM figure."; renderYtd(); });
+renderYtd();
+
+// ---------- This week: action items ----------
+const GOALS = DATA.goals, STATUSES = ["Not started", "In progress", "Done", "At risk"];
+const GOAL_TONES = ["blue", "purple", "gray", "teal"];
+const STATUS_TONE = { "Not started": "gray", "In progress": "amber", "Done": "green", "At risk": "red" };
+let actions = store.get("actions", []);
+const saveActions = () => { if (!store.set("actions", actions)) $("actionStatus").textContent = "Could not save in this browser."; };
+const goalTone = g => GOAL_TONES[Math.max(GOALS.indexOf(g), 0) % GOAL_TONES.length];
+
+function isoWeekId(date) {
+  const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const week = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAY + 1) / 7);
+  return t.getUTCFullYear() + "-W" + String(week).padStart(2, "0");
+}
+const weekId = isoWeekId(new Date());
+const lastWeekId = isoWeekId(new Date(Date.now() - 7 * DAY));
+
+function select(options, value, label, onChange, toneFn) {
+  const s = el("select");
+  s.setAttribute("aria-label", label);
+  for (const o of options) s.append(el("option", { value: o, textContent: o }));
+  s.value = options.includes(value) ? value : options[0];
+  const paint = () => { s.dataset.tone = toneFn(s.value); };
+  s.addEventListener("change", () => { paint(); onChange(s.value); });
+  paint();
+  return s;
+}
+function field(type, value, label, onChange) {
+  const i = type === "textarea" ? el("textarea", { rows: 2 }) : el("input", { type });
+  i.setAttribute("aria-label", label);
+  i.value = value ?? "";
+  i.addEventListener("change", () => onChange(i.value));
+  return i;
+}
+function renderActions() {
+  const body = $("actionRows");
+  body.textContent = "";
+  actions.forEach((a, idx) => {
+    const set = (k, v) => { a[k] = v; saveActions(); renderStats(); $("actionStatus").textContent = "Saved on this device."; };
+    const del = el("button", { type: "button", className: "danger", textContent: "Delete" });
+    del.addEventListener("click", () => { actions.splice(idx, 1); saveActions(); renderActions(); });
+    const rev = field("number", a.revenue, "Revenue impact", v => set("revenue", v === "" ? null : Math.max(Number(v), 0)));
+    rev.min = "0";
+    body.append(el("tr", {},
+      el("td", {}, field("textarea", a.text, "Action item", v => v.trim() ? set("text", v.trim()) : (renderActions(), $("actionStatus").textContent = "Action item text cannot be empty."))),
+      el("td", {}, select(GOALS, a.goal, "Goal tag", v => set("goal", v), goalTone)),
+      el("td", {}, field("text", a.partner, "Partner", v => set("partner", v.trim()))),
+      el("td", {}, rev),
+      el("td", {}, select(STATUSES, a.status, "Status", v => set("status", v), v => STATUS_TONE[v] || "gray")),
+      el("td", {}, field("date", a.priorityDate, "Priority date", v => set("priorityDate", v))),
+      el("td", {}, del)));
+  });
+  renderStats();
+}
+function renderStats() {
+  const open = actions.filter(a => a.status !== "Done");
+  const low = open.filter(a => a.goal === DATA.lowImpactGoal);
+  const share = open.length ? low.length / open.length : 0;
+  store.set("share:" + weekId, share);
+  const prev = store.get("share:" + lastWeekId, null);
+  $("actionSummary").textContent = actions.length
+    ? open.length + " open · " + (actions.length - open.length) + " done · " + low.length + " low-impact open"
+    : "No action items yet. Add one below.";
+  $("lowImpact").textContent = "Low-impact share of open items: " + pct(share) +
+    (typeof prev === "number" ? " (last week " + pct(prev) + ")" : "") + ". Items tagged " + DATA.lowImpactGoal + " are candidates to hand off.";
+}
+$("addAction").addEventListener("click", () => {
+  actions.push({ text: "New action item", goal: GOALS[0], partner: "", revenue: null, status: STATUSES[0], priorityDate: "", createdAt: new Date().toISOString() });
+  saveActions(); renderActions();
+  $("actionStatus").textContent = "Added. Edit the text on the new row.";
+});
+renderActions();
+
+// Weekly summary: build a prompt for Claude, paste the answer back, saved per week.
+$("summaryText").value = store.get("summary:" + weekId, "");
+$("focus").value = store.get("focus:" + weekId, "");
+$("summaryText").addEventListener("change", () => { store.set("summary:" + weekId, $("summaryText").value); $("summaryStatus").textContent = "Summary saved on this device."; });
+$("focus").addEventListener("change", () => store.set("focus:" + weekId, $("focus").value));
+$("genSummary").addEventListener("click", async () => {
+  if (!actions.length) { $("summaryStatus").textContent = "Add action items first."; return; }
+  const line = a => "- [" + a.goal + "] " + a.text + " | partner: " + (a.partner || "none") +
+    " | revenue impact: " + (typeof a.revenue === "number" ? money(a.revenue) : "not set") +
+    " | status: " + a.status + " | priority date: " + (a.priorityDate || "not set");
+  const prompt = [
+    "Write a weekly executive summary for " + DATA.summaryAudience + " from " + DATA.owner + "'s tagged action items.",
+    "Goal areas: " + GOALS.join(", ") + ".",
+    "Show the strategic, high-impact work toward sales and career goals. Start with a one-line headline, then progress by goal (one line each), then next week's focus.",
+    "Then add a section titled 'Low-impact work to offload' listing items tagged " + DATA.lowImpactGoal + " and any open items that do not clearly tie to a goal, with a short reason each could move.",
+    "Use only the items below. Do not invent numbers or names. Under 250 words, plain text, no markdown, no em-dashes.",
+    $("focus").value.trim() ? "Extra focus: " + $("focus").value.trim() : "",
+    "Action items:", ...actions.map(line)
+  ].filter(Boolean).join("\n");
+  try { await navigator.clipboard.writeText(prompt); $("summaryStatus").textContent = "Prompt copied. Paste it into Claude, then paste the answer below."; }
+  catch (e) { $("summaryText").value = prompt; $("summaryStatus").textContent = "Could not copy. The prompt is in the box below. Copy it from there."; }
+});
+
+// ---------- Partner influence ----------
+let infl = store.get("influenced", []);
+function renderInfl() {
+  const body = $("inflRows");
+  body.textContent = "";
+  if (!infl.length) body.append(el("tr", {}, el("td", { colSpan: 5, className: "empty", textContent: "No partner-influenced deals added yet." })));
+  infl.slice().reverse().forEach(d => {
+    const rm = el("button", { type: "button", className: "danger", textContent: "Remove" });
+    rm.addEventListener("click", () => { infl = infl.filter(x => x !== d && x.addedAt !== d.addedAt); store.set("influenced", infl); renderInfl(); });
+    body.append(el("tr", {}, td(d.name, "name"), td(d.notes || ""), td(d.owner || "Not set"),
+      td(typeof d.amount === "number" ? money(d.amount) : "Not set", "num"), el("td", {}, rm)));
+  });
+}
+$("inflForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("inflName").value.trim();
+  if (!name) { $("inflStatus").textContent = "Enter an account or deal name."; return; }
+  const amt = $("inflAmount").value;
+  infl.push({ name, notes: $("inflNote").value.trim(), owner: $("inflOwner").value.trim(), amount: amt === "" ? null : Number(amt), addedAt: new Date().toISOString() });
+  store.set("influenced", infl);
+  for (const id of ["inflName", "inflNote", "inflOwner", "inflAmount"]) $(id).value = "";
+  $("inflStatus").textContent = "Added.";
+  renderInfl();
+});
+renderInfl();
+
+// ---------- Tabs ----------
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function showTab(panelId) {
+  for (const b of tabs) {
+    const on = b.getAttribute("aria-controls") === panelId;
+    b.setAttribute("aria-selected", String(on));
+    $(b.getAttribute("aria-controls")).hidden = !on;
+  }
+}
+tabs.forEach(b => b.addEventListener("click", () => showTab(b.getAttribute("aria-controls"))));
+showTab("tab-pipeline");
+</script>
+</body>
+</html>
