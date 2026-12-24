@@ -30,8 +30,8 @@ cockpit/                                        Monday pipeline brief + weekly r
 ## Install
 **Option A: git clone**
 ```bash
-git clone https://github.com/<your-username>/partnerships-cockpit ~/.claude/skills/partnerships-cockpit-repo
-ln -s ~/.claude/skills/partnerships-cockpit-repo/partnerships-cockpit ~/.claude/skills/partnerships-cockpit
+git clone https://github.com/Dhwanirao/partnership-cockpit ~/.claude/skills/partnership-cockpit-repo
+ln -s ~/.claude/skills/partnership-cockpit-repo/partnerships-cockpit ~/.claude/skills/partnerships-cockpit
 ```
 
 **Option B: download ZIP**
