@@ -28,7 +28,7 @@ body {
   font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
 }
-main { max-width: 960px; margin: 0 auto; display: grid; gap: 20px; }
+main { max-width: 1100px; margin: 0 auto; display: grid; gap: 20px; }
 h1 { font-size: 24px; line-height: 1.2; margin: 0; text-wrap: balance; }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
 .meta, .note { color: var(--muted); font-size: 13px; }
@@ -71,7 +71,7 @@ button.danger { background: transparent; color: var(--bad); border-color: var(--
 button:disabled, input:disabled { opacity: .5; cursor: default; }
 .grid-table select, .grid-table input, .grid-table textarea { width: 100%; padding: 6px 8px; border-radius: 6px; }
 .grid-table textarea { min-height: 3.2em; resize: vertical; line-height: 1.4; }
-.grid-table td:first-child { min-width: 260px; } .grid-table td { min-width: 120px; }
+.grid-table td:first-child { min-width: 230px; } .grid-table td { min-width: 110px; } .grid-table td:nth-child(2) { min-width: 170px; } .grid-table td:nth-child(5) { min-width: 125px; } .grid-table td:nth-child(6) { min-width: 140px; }
 select[data-tone] { font-weight: 600; border-width: 1.5px; }
 select[data-tone="blue"] { color: var(--t-blue); border-color: var(--t-blue); }
 select[data-tone="purple"] { color: var(--t-purple); border-color: var(--t-purple); }
@@ -80,6 +80,10 @@ select[data-tone="teal"] { color: var(--t-teal); border-color: var(--t-teal); }
 select[data-tone="amber"] { color: var(--t-amber); border-color: var(--t-amber); }
 select[data-tone="green"] { color: var(--t-green); border-color: var(--t-green); }
 select[data-tone="red"] { color: var(--t-red); border-color: var(--t-red); }
+.infl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+.infl-grid .field label { display: block; width: auto; margin-bottom: 4px; }
+.infl-grid .field input { width: 100%; }
+.infl-grid .note { grid-column: 1 / -1; }
 .weekly label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0 6px; }
 .weekly textarea { width: 100%; resize: vertical; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
@@ -187,16 +191,12 @@ select[data-tone="red"] { color: var(--t-red); border-color: var(--t-red); }
   <div id="tab-influence" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-influence" hidden>
     <section class="card" aria-label="Partner-influenced deals">
       <h2>Partner-influenced deals</h2>
-      <form class="form" id="inflForm">
-        <label for="inflName">Account or deal name</label>
-        <input id="inflName" class="wide" type="text" placeholder="e.g. Partner - Account name">
-        <label for="inflNote">Notes (optional)</label>
-        <input id="inflNote" class="wide" type="text" placeholder="How the partner influenced it">
-        <label for="inflOwner">Deal owner or AE (optional)</label>
-        <input id="inflOwner" type="text">
-        <label for="inflAmount">Deal amount (optional)</label>
-        <input id="inflAmount" type="number" min="0" step="1" inputmode="numeric">
-        <button type="submit">Add</button>
+      <form class="form infl-grid" id="inflForm">
+        <div class="field"><label for="inflName">Account or deal name</label><input id="inflName" type="text" placeholder="e.g. Partner - Account name"></div>
+        <div class="field"><label for="inflNote">Notes (optional)</label><input id="inflNote" type="text" placeholder="How the partner influenced it"></div>
+        <div class="field"><label for="inflOwner">Deal owner or AE (optional)</label><input id="inflOwner" type="text"></div>
+        <div class="field"><label for="inflAmount">Deal amount (optional)</label><input id="inflAmount" type="number" min="0" step="1" inputmode="numeric"></div>
+        <div class="field"><label>&nbsp;</label><button type="submit">Add</button></div>
         <p class="note" id="inflStatus" role="status"></p>
       </form>
       <div class="table-wrap"><table><thead><tr><th>Account or deal</th><th>Notes</th><th>Deal owner / AE</th><th class="num">Deal amount</th><th></th></tr></thead><tbody id="inflRows"></tbody></table></div>
@@ -218,7 +218,7 @@ select[data-tone="red"] { color: var(--t-red); border-color: var(--t-red); }
   "stalledMinAmount": 50000,
   "stalledMinDays": 14,
   "summaryAudience": "my VP",
-  "goals": ["Sales", "Partner GTM / co-sell strategy", "Admin / Ops", "Corp Dev"],
+  "goals": ["Sales", "Partner co-sell", "Admin / Ops", "Corp Dev"],
   "lowImpactGoal": "Admin / Ops",
   "stages": [
     {"name": "Awaiting Signatures", "p": 0.9},

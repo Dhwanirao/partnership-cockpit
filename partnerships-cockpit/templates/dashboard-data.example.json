@@ -11,7 +11,7 @@
   "stalledMinAmount": 50000,
   "stalledMinDays": 14,
   "summaryAudience": "my VP",
-  "goals": ["Sales", "Partner GTM / co-sell strategy", "Admin / Ops", "Corp Dev"],
+  "goals": ["Sales", "Partner co-sell", "Admin / Ops", "Corp Dev"],
   "lowImpactGoal": "Admin / Ops",
   "stages": [
     {"name": "Awaiting Signatures", "p": 0.9},
